@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Tasks;
 
-use SilverStripe\Control\Director;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DB;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Sunnysideup\EcommerceMCP\Model\McpRequestLog;
 
 /**
@@ -20,37 +22,43 @@ use Sunnysideup\EcommerceMCP\Model\McpRequestLog;
  */
 class PruneMcpRequestLogsTask extends BuildTask
 {
-    private static string $segment = 'prune-mcp-request-logs';
+    private static string $commandName = 'prune-mcp-request-logs';
 
-    protected $title = 'Prune MCP request logs';
+    protected string $title = 'Prune MCP request logs';
 
-    protected $description =
+    protected static string $description =
         'Deletes MCP request log entries older than the retention window '
         . '(McpRequestLog.delete_after_days, default 100). '
         . 'Pass ?days=N to override for a single run.';
 
-    public function run($request)
+    public function getOptions(): array
     {
-        $override = $request->getVar('days');
+        return [
+            new InputOption('days', null, InputOption::VALUE_REQUIRED, 'Override the retention window in days'),
+        ];
+    }
+
+    protected function execute(InputInterface $input, PolyOutput $output): int
+    {
+        $override = $input->getOption('days');
         $days = ($override !== null && $override !== '')
             ? (int) $override
             : (int) McpRequestLog::config()->get('delete_after_days');
 
         if ($days <= 0) {
-            DB::alteration_message('Pruning is disabled (delete_after_days <= 0). Nothing to do.');
+            $output->writeln('Pruning is disabled (delete_after_days <= 0). Nothing to do.');
 
-            return;
+            return Command::SUCCESS;
         }
 
         $deleted = McpRequestLog::prune($days);
 
-        DB::alteration_message(sprintf(
+        $output->writeln(sprintf(
             'Deleted %d MCP request log(s) older than %d day(s).',
             $deleted,
             $days
         ));
+
+        return Command::SUCCESS;
     }
-
-
-
 }

@@ -4,22 +4,35 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Tasks;
 
+use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPRequest;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Dev\BuildTask;
+use SilverStripe\PolyExecution\PolyOutput;
 use Sunnysideup\EcommerceMCP\Exceptions\JsonRpcException;
 use Sunnysideup\EcommerceMCP\Registry\ToolRegistry;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
 
 class McpTestTask extends BuildTask
 {
-    private static $segment = 'mcp-test';
+    private static string $commandName = 'mcp-test';
 
-    protected $title = 'MCP Catalogue Test';
+    protected string $title = 'MCP Catalogue Test';
 
-    protected $description = 'Interactive form to test MCP catalogue tools with custom parameters.';
+    protected static string $description = 'Interactive form to test MCP catalogue tools with custom parameters.';
 
-    public function run($request): void
+    protected function execute(InputInterface $input, PolyOutput $output): int
+    {
+        $request = Controller::has_curr() ? Controller::curr()->getRequest() : new HTTPRequest('GET', '/');
+        $this->renderTask($request);
+
+        return Command::SUCCESS;
+    }
+
+    private function renderTask(HTTPRequest $request): void
     {
         $definitions = $this->definitions();
 
@@ -376,7 +389,7 @@ class McpTestTask extends BuildTask
             }
         }
 
-        $segment = Config::inst()->get(static::class, 'segment');
+        $segment = Config::inst()->get(static::class, 'commandName');
         echo "For interactive testing, use the browser interface at /dev/tasks/{$segment}\n";
     }
 
