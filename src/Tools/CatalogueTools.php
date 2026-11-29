@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Tools;
 
+use stdClass;
 use Psr\Log\LoggerInterface;
 use SilverStripe\Core\Config\Configurable;
-use SilverStripe\Core\Convert;
 use SilverStripe\Core\Injector\Injectable;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\ORM\DataList;
@@ -32,6 +32,7 @@ class CatalogueTools implements ToolProvider
 {
     use Injectable;
     use Configurable;
+
     /**
      * The parent's filter seam sees only category_ids. We stash the full search
      * args here in searchProducts() so filterListByCategory() can read brand_ids
@@ -71,6 +72,7 @@ class CatalogueTools implements ToolProvider
     private static int $category_ttl_ms = 3600000;
 
     private static string $product_class = Product::class;
+
     private static string $category_class = ProductGroup::class;
 
     private static array $product_filter = [
@@ -140,7 +142,7 @@ class CatalogueTools implements ToolProvider
                 'description' => 'The category tree. Use this first to learn the exact vocabulary and IDs this store uses before searching.',
                 'inputSchema' => [
                     'type'                 => 'object',
-                    'properties'           => new \stdClass(),
+                    'properties'           => new stdClass(),
                     'additionalProperties' => false,
                 ],
             ],
@@ -169,8 +171,8 @@ class CatalogueTools implements ToolProvider
         foreach (['category_ids', 'brand_ids'] as $key) {
             if (isset($arguments[$key])) {
                 $ids = is_array($arguments[$key]) ? $arguments[$key] : [$arguments[$key]];
-                $ids = array_filter($ids, 'is_scalar');
-                $arguments[$key] = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, $max);
+                $ids = array_filter($ids, is_scalar(...));
+                $arguments[$key] = array_slice(array_values(array_unique(array_map(intval(...), $ids))), 0, $max);
             }
         }
         if (isset($arguments['query'])) {
@@ -234,7 +236,7 @@ class CatalogueTools implements ToolProvider
                     'hint'          => 'Try broader keywords or checking list_categories for correct terminology.',
                 ];
             }
-            $list = $list->filter('ID', $productIds);
+            $list = $list->filter(['ID' => $productIds]);
         }
 
 
@@ -242,10 +244,10 @@ class CatalogueTools implements ToolProvider
         $list = $this->filterListByCategory($list);
 
         if (isset($this->searchArgs['min_price'])) {
-            $list = $list->filter('Price:GreaterThanOrEqual', (float) $this->searchArgs['min_price']);
+            $list = $list->filter(['Price:GreaterThanOrEqual' => (float) $this->searchArgs['min_price']]);
         }
         if (isset($this->searchArgs['max_price'])) {
-            $list = $list->filter('Price:LessThanOrEqual', (float) $this->searchArgs['max_price']);
+            $list = $list->filter(['Price:LessThanOrEqual' => (float) $this->searchArgs['max_price']]);
         }
 
         // other searches?
@@ -289,7 +291,7 @@ class CatalogueTools implements ToolProvider
         $sku = (string) ($this->searchArgs['sku'] ?? '');
         $product = $this->findBySku($sku);
 
-        if (! $product) {
+        if (!$product instanceof DataObject) {
             return [
                 'sku'   => $sku,
                 'error' => sprintf('No product found with SKU "%s".', $sku),
@@ -315,6 +317,7 @@ class CatalogueTools implements ToolProvider
         // One query; iterate the array, not the DataList, to avoid re-querying.
         $list = $categoriesClass::get()->filter($filter)->sort('Sort');
         $list = $this->listCategoriesExtended($list);
+
         $all = $list->toArray();
 
         $byParent = [];
@@ -429,9 +432,9 @@ class CatalogueTools implements ToolProvider
     protected function filterListByCategory(DataList $list): DataList
     {
         $categoryIds = (array) ($this->searchArgs['category_ids'] ?? []);
-        $categoryIds = array_values(array_unique(array_map('intval', $categoryIds)));
+        $categoryIds = array_values(array_unique(array_map(intval(...), $categoryIds)));
         $categoryIds = array_slice($categoryIds, 0, max(1, (int) $this->config()->get('max_id_list_size')));
-        if (empty($categoryIds)) {
+        if ($categoryIds === []) {
             return $list;
         }
 
@@ -448,7 +451,7 @@ class CatalogueTools implements ToolProvider
             }
         }
 
-        return $list->filter('ID', array_unique($allowedProductIds));
+        return $list->filter(['ID' => array_unique($allowedProductIds)]);
     }
 
     protected function searchProductsExtended(DataList $list): DataList
@@ -462,6 +465,7 @@ class CatalogueTools implements ToolProvider
         // Implement any additional sorting logic here.
         return $list;
     }
+
     protected function listCategoriesExtended(DataList $list): DataList
     {
         // Implement any additional listing logic here.
@@ -482,6 +486,7 @@ class CatalogueTools implements ToolProvider
     {
         return (string) $this->config()->get('category_class');
     }
+
     protected function getCategoryFilter(): array
     {
         return (array) $this->config()->get('category_filter');

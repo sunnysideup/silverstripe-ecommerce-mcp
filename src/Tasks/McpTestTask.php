@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Tasks;
 
+use stdClass;
+use Throwable;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPRequest;
@@ -26,7 +28,11 @@ class McpTestTask extends BuildTask
 
     protected function execute(InputInterface $input, PolyOutput $output): int
     {
-        $request = Controller::has_curr() ? Controller::curr()->getRequest() : new HTTPRequest('GET', '/');
+        /**
+         * @deprecated Controller::has_curr() has been deprecated. It will be removed without equivalent functionality to replace it.
+         * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
+         */
+        $request = Controller::curr() instanceof Controller ? Controller::curr()->getRequest() : new HTTPRequest('GET', '/');
         $this->renderTask($request);
 
         return Command::SUCCESS;
@@ -176,7 +182,7 @@ class McpTestTask extends BuildTask
         $properties = $schema['properties'] ?? [];
         $required   = $schema['required'] ?? [];
 
-        if (empty($properties) || $properties instanceof \stdClass) {
+        if (empty($properties) || $properties instanceof stdClass) {
             $html .= '<p><em>This tool has no parameters.</em></p>';
         } else {
             $html .= '<table class="params">';
@@ -270,7 +276,7 @@ class McpTestTask extends BuildTask
         $properties = $schema['properties'] ?? [];
         $arguments  = [];
 
-        if (empty($properties) || $properties instanceof \stdClass) {
+        if (empty($properties) || $properties instanceof stdClass) {
             return [];
         }
 
@@ -294,15 +300,15 @@ class McpTestTask extends BuildTask
                     break;
                 case 'array':
                     $items = array_filter(
-                        array_map('trim', explode("\n", (string) $value)),
+                        array_map(trim(...), explode("\n", (string) $value)),
                         static fn ($v): bool => $v !== ''
                     );
                     // Cast to the declared item type so IDs arrive as ints.
                     $itemType = $prop['items']['type'] ?? 'string';
                     if ($itemType === 'integer') {
-                        $items = array_map('intval', $items);
+                        $items = array_map(intval(...), $items);
                     } elseif ($itemType === 'number') {
-                        $items = array_map('floatval', $items);
+                        $items = array_map(floatval(...), $items);
                     }
                     if ($items !== []) {
                         $arguments[$name] = array_values($items);
@@ -347,7 +353,7 @@ class McpTestTask extends BuildTask
                     'data'    => $e->getData(),
                 ],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . '</pre>';
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             echo '<pre class="error">' . htmlspecialchars(json_encode([
                 'error' => ['code' => -32603, 'message' => $e->getMessage()],
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) . '</pre>';
@@ -384,7 +390,7 @@ class McpTestTask extends BuildTask
                     echo $test['summary']($result) . "\n";
                 }
                 echo "[OK]\n\n";
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 echo '[ERROR] ' . $e->getMessage() . "\n\n";
             }
         }
