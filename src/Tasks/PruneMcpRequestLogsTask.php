@@ -18,7 +18,7 @@ use Sunnysideup\EcommerceMCP\Model\McpRequestLog;
  *   0 3 * * * /path/to/site/vendor/bin/sake dev/tasks/prune-mcp-request-logs
  *
  * Or in the browser (admin only): /dev/tasks/prune-mcp-request-logs
- * Pass ?days=N to override the configured window for a single run.
+ * Pass --days=N to override the configured window for a single run.
  */
 class PruneMcpRequestLogsTask extends BuildTask
 {
@@ -29,7 +29,7 @@ class PruneMcpRequestLogsTask extends BuildTask
     protected static string $description =
         'Deletes MCP request log entries older than the retention window '
         . '(McpRequestLog.delete_after_days, default 100). '
-        . 'Pass ?days=N to override for a single run.';
+        . 'Pass --days=N to override for a single run.';
 
     public function getOptions(): array
     {

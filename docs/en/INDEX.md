@@ -137,3 +137,8 @@ Sunnysideup\EcommerceMCP\Tools\CatalogueTools:
   
 
 ```
+
+## Outstanding issues (Silverstripe 6 review)
+
+- `src/Tasks/McpTestTask.php`: still echoes raw HTML instead of using `PolyOutput::writeForHtml()`; test in the SS6 task runner (minor; output is escaped and the task is admin-only).
+- `composer.json`: `silverstripe/admin` is not used by any code; confirm it is intended (minor).
