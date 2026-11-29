@@ -97,7 +97,7 @@ class McpRequestLog extends DataObject implements PermissionProvider
 
         $log->ClientName = 'Anonymous';
 
-        if (Controller::has_curr()) {
+        if (Controller::curr() instanceof Controller) {
             $request = Controller::curr()->getRequest();
             // plain getIP() would be CloudFlare's address
             $ip = class_exists(EcommerceCountry::class) ? EcommerceCountry::get_ip() : (string) $request->getIP();
@@ -162,7 +162,7 @@ class McpRequestLog extends DataObject implements PermissionProvider
      */
     public static function prune(?int $days = null): int
     {
-        $days = $days ?? (int) static::config()->get('delete_after_days');
+        $days ??= (int) static::config()->get('delete_after_days');
         if ($days <= 0) {
             return 0;
         }
@@ -172,7 +172,7 @@ class McpRequestLog extends DataObject implements PermissionProvider
             DBDatetime::now()->getTimestamp() - ($days * 86400)
         );
 
-        $stale = static::get()->filter('Created:LessThan', $threshold);
+        $stale = static::get()->filter(['Created:LessThan' => $threshold]);
         $count = (int) $stale->count();
 
         if ($count > 0) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Exceptions;
 
+use Throwable;
 use RuntimeException;
 
 /**
@@ -17,7 +18,7 @@ class JsonRpcException extends RuntimeException
         string $message,
         private readonly int $httpStatus = 400,
         private readonly ?array $data = null,
-        ?\Throwable $previous = null,
+        ?Throwable $previous = null,
     ) {
         parent::__construct($message, $code, $previous);
     }

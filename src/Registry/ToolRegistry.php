@@ -139,8 +139,8 @@ class ToolRegistry
                         sprintf(
                             'Duplicate tool "%s": %s and %s both provide it',
                             $toolName,
-                            get_class($index[$toolName]['provider']),
-                            get_class($provider),
+                            $index[$toolName]['provider']::class,
+                            $provider::class,
                         ),
                         500,
                     );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sunnysideup\EcommerceMCP\Controllers;
 
+use stdClass;
 use Psr\SimpleCache\CacheInterface;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
@@ -42,16 +43,22 @@ use Throwable;
 class McpController extends Controller implements Flushable
 {
     /** Protocol revisions this server speaks. */
-    private const DEFAULT_VERSION = '2025-11-25';
-    private const META_NS = 'io.modelcontextprotocol/';
+    private const string DEFAULT_VERSION = '2025-11-25';
+
+    private const string META_NS = 'io.modelcontextprotocol/';
 
     /** JSON-RPC error codes. */
-    private const E_PARSE            = -32700;
-    private const E_INVALID_REQUEST  = -32600;
-    private const E_METHOD_NOT_FOUND = -32601;
-    private const E_INVALID_PARAMS   = -32602;
-    private const E_INTERNAL         = -32603;
-    private const E_VERSION_MISMATCH = -32020;
+    private const int E_PARSE            = -32700;
+
+    private const int E_INVALID_REQUEST  = -32600;
+
+    private const int E_METHOD_NOT_FOUND = -32601;
+
+    private const int E_INVALID_PARAMS   = -32602;
+
+    private const int E_INTERNAL         = -32603;
+
+    private const int E_VERSION_MISMATCH = -32020;
 
     private static array $allowed_actions = ['index'];
 
@@ -210,6 +217,7 @@ class McpController extends Controller implements Flushable
             ),
         };
     }
+
     private function initialize(array $params): array
     {
         // Agree on a protocol version. Echo the client's if we speak it; otherwise
@@ -225,7 +233,7 @@ class McpController extends Controller implements Flushable
                 'version' => '1.0.0',
             ],
             'capabilities'    => [
-                'tools' => new \stdClass(),
+                'tools' => new stdClass(),
             ],
             'instructions' => 'Search this catalogue with `search_products` before '
                 . 'answering questions about availability, features, or price. Always cite the '
@@ -238,6 +246,7 @@ class McpController extends Controller implements Flushable
                 . "and providing the direct link using the `url` field from the tool's response.",
         ];
     }
+
     /**
      * Execute a tool (via the result cache) and record the call. Logging runs
      * on every request — cache hit or miss — because the agent asked either way;
@@ -258,8 +267,8 @@ class McpController extends Controller implements Flushable
         foreach (['category_ids', 'brand_ids'] as $key) {
             if (isset($arguments[$key])) {
                 $ids = is_array($arguments[$key]) ? $arguments[$key] : [$arguments[$key]];
-                $ids = array_filter($ids, 'is_scalar');
-                $arguments[$key] = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, $maxIds);
+                $ids = array_filter($ids, is_scalar(...));
+                $arguments[$key] = array_slice(array_values(array_unique(array_map(intval(...), $ids))), 0, $maxIds);
             }
         }
 
@@ -271,8 +280,8 @@ class McpController extends Controller implements Flushable
                 $this->countResults($result),
                 $name,
             );
-        } catch (Throwable $e) {
-            user_error('MCP log write failed: ' . $e->getMessage(), E_USER_WARNING);
+        } catch (Throwable $throwable) {
+            user_error('MCP log write failed: ' . $throwable->getMessage(), E_USER_WARNING);
         }
 
         return $result;
@@ -292,7 +301,7 @@ class McpController extends Controller implements Flushable
             return $registry->call($name, $arguments); // caching disabled
         }
 
-        $cache = static::resultCache();
+        $cache = self::resultCache();
         $key   = $this->cacheKey($name, $arguments);
 
         try {
@@ -300,7 +309,7 @@ class McpController extends Controller implements Flushable
             if (is_array($cached)) {
                 return $cached;
             }
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             // fall through to execution on any read failure
         }
 
@@ -311,7 +320,7 @@ class McpController extends Controller implements Flushable
         if (empty($result['isError'])) {
             try {
                 $cache->set($key, $result, $ttl);
-            } catch (Throwable $e) {
+            } catch (Throwable) {
                 // a failed cache write is not a failed request
             }
         }
@@ -324,7 +333,7 @@ class McpController extends Controller implements Flushable
         return Injector::inst()->get(CacheInterface::class . '.mcpResultCache');
     }
 
-    private static function throttleCache(): CacheInterface
+    private function throttleCache(): CacheInterface
     {
         return Injector::inst()->get(CacheInterface::class . '.mcpThrottle');
     }
@@ -336,7 +345,7 @@ class McpController extends Controller implements Flushable
     {
         try {
             return ! Injector::inst()->get(ToolRegistry::class)->hasTools();
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             return false;
         }
     }
@@ -354,7 +363,7 @@ class McpController extends Controller implements Flushable
         $ip = class_exists(EcommerceCountry::class) ? EcommerceCountry::get_ip() : (string) $this->getRequest()->getIP();
 
         try {
-            $cache = static::throttleCache();
+            $cache = $this->throttleCache();
             $key = 'mcp_rl_' . md5($ip);
             $now = time();
             $entry = $cache->get($key);
@@ -366,7 +375,7 @@ class McpController extends Controller implements Flushable
             }
             ++$entry['count'];
             $cache->set($key, $entry, max(1, $entry['start'] + $window - $now));
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             return false;
         }
 
@@ -511,6 +520,6 @@ class McpController extends Controller implements Flushable
     public static function flush()
     {
         // Implement flush logic here if needed
-        static::resultCache()->clear();
+        self::resultCache()->clear();
     }
 }
